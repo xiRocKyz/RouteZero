@@ -540,6 +540,67 @@ impl App {
             .id_salt("settings")
             .show(&mut child, |ui| self.settings_body(ui, t));
     }
+    fn release_settings(&mut self, ui: &mut Ui, t: Theme) {
+        use updates::Check;
+        ui.label(RichText::new("RouteZero").font(font(20., "semi")));
+        let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), t.button), Sense::hover());
+        let version = concat!("v", env!("CARGO_PKG_VERSION"));
+        let (message, color) = match &self.updates {
+            Check::Idle => (format!("Installed version  {version}"), t.muted),
+            Check::Checking(_) => ("Checking GitHub…".into(), t.muted),
+            Check::Current => (format!("{version} is up to date"), t.accent),
+            Check::Available(new) => (format!("{version}  ·  v{new} available"), t.accent),
+            Check::Failed(msg) => (msg.clone(), t.error),
+        };
+        let show_link = matches!(self.updates, Check::Available(_) | Check::Failed(_));
+        let right = row.right();
+        let left = right - if show_link { 302. } else { 172. };
+        let label = row.with_max_x(left - 8.);
+        text(ui, label, &message, 14., "", color);
+        ui.interact(label, ui.id().with("version-status"), Sense::hover())
+            .on_hover_text(&message);
+        if show_link
+            && t.button(
+                ui,
+                rect(left, row.top(), 122., t.button),
+                "release-link",
+                "external",
+                "View release",
+                "secondary",
+            )
+        {
+            ui.ctx().open_url(OpenUrl::new_tab(updates::RELEASES));
+        }
+        let checking = matches!(self.updates, Check::Checking(_));
+        if t.button(
+            ui,
+            rect(right - 172., row.top(), 172., t.button),
+            "check-updates",
+            "refresh",
+            if checking {
+                "Checking…"
+            } else {
+                "Check for updates"
+            },
+            if checking { "disabled" } else { "secondary" },
+        ) {
+            self.updates.start(ui.ctx());
+        }
+        let (projects, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), t.button), Sense::hover());
+        text(ui, projects, "Other Projects", 15., "", t.fg);
+        if t.button(
+            ui,
+            rect(projects.right() - 112., projects.top(), 112., t.button),
+            "rockykit",
+            "external",
+            "RockyKit",
+            "secondary",
+        ) {
+            ui.ctx().open_url(OpenUrl::new_tab(updates::ROCKYKIT));
+        }
+    }
+
     fn settings_body(&mut self, ui: &mut Ui, t: Theme) {
         ui.label(RichText::new("Appearance").font(font(20., "semi")));
         for (index, label) in ["Light theme", "Compact layout"].into_iter().enumerate() {
@@ -608,6 +669,9 @@ impl App {
                 }
             }
         }
+        ui.add_space(t.gap);
+        ui.separator();
+        self.release_settings(ui, t);
         ui.add_space(t.gap);
         ui.separator();
         ui.label(RichText::new(&self.game().name).font(font(20., "semi")));

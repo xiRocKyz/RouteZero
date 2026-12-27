@@ -6,6 +6,7 @@ mod firewall;
 mod model;
 mod pages;
 mod rocket;
+mod updates;
 
 use design::{Theme, font, icon, logo, rect, ridge, setup, text};
 use eframe::egui::*;
@@ -46,6 +47,7 @@ struct App {
     error: String,
     pending: Option<(Plan, mpsc::Receiver<Result<(), String>>)>,
     dirty: bool,
+    updates: updates::Check,
 }
 
 impl App {
@@ -65,6 +67,7 @@ impl App {
             error: String::new(),
             pending: None,
             dirty: false,
+            updates: updates::Check::default(),
         }
     }
     fn game(&self) -> &Game {
@@ -495,6 +498,7 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        self.updates.poll();
         let t = Theme::new(&self.cfg);
         t.style(ctx, self.cfg.light);
         if ctx.input(|i| {

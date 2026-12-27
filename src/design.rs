@@ -323,25 +323,7 @@ pub fn text(ui: &Ui, r: Rect, s: &str, px: f32, face: &str, color: Color32) {
 }
 
 pub fn window_icon() -> IconData {
-    let mut rgba = Vec::with_capacity(64 * 64 * 4);
-    let theme = Theme::new(&Config::default());
-    for y in 0..64 {
-        for x in 0..64 {
-            let x = x as f32 / 2.0;
-            let y = (y as f32 - 6.0) / 2.0;
-            let left = x >= 14.0 - (y - 1.0) * 14.0 / 23.0
-                && x <= 14.0 + (y - 1.0) * 4.0 / 7.0
-                && x <= 8.0 + (24.0 - y) * 10.0 / 16.0;
-            let right = (x - 22.0).abs() <= (y - 8.0) * 10.0 / 16.0
-                && (x - 22.0).abs() >= (y - 19.0) * 3.0 / 5.0;
-            let color = if (left || right) && y <= 24.0 {
-                theme.accent
-            } else {
-                theme.side
-            };
-            rgba.extend(color.to_array());
-        }
-    }
+    let rgba = include_bytes!(concat!(env!("OUT_DIR"), "/window.rgba")).to_vec();
     IconData {
         rgba,
         width: 64,
@@ -395,6 +377,11 @@ pub fn icon(ui: &Ui, at: Pos2, size: f32, k: &str, c: Color32) {
         p.circle_stroke(pt(x, y), sc * r, pen);
     };
     match k {
+        "external" => {
+            path(&[(10, 4), (4, 4), (4, 20), (20, 20), (20, 14)]);
+            path(&[(13, 3), (21, 3), (21, 11)]);
+            path(&[(10, 14), (21, 3)]);
+        }
         "close" => {
             path(&[(5, 5), (19, 19)]);
             path(&[(19, 5), (5, 19)])

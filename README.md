@@ -2,6 +2,16 @@
 
 RouteZero is a portable Rust desktop app for Windows 10 and 11. Pick individual game server locations, inspect the remote addresses, and apply a pair of Windows Firewall block rules for one game executable. The built-in catalog includes 197 entries across seven games. Add another game with its own executable, labels and addresses.
 
+**[Download RouteZero for Windows x64](https://github.com/xiRocKyz/RouteZero/releases/latest/download/RouteZero.exe)** · [Latest release and SHA-256 checksum](https://github.com/xiRocKyz/RouteZero/releases/latest)
+
+Run the standalone executable from a folder you control. No installation is needed. The executable is unsigned. You can compare the output of `Get-FileHash .\RouteZero.exe -Algorithm SHA256` with the release checksum.
+
+## Updates and other projects
+
+Choose **Settings → Check for updates** to compare your version with the latest stable GitHub release. If an update is available, **View release** opens GitHub in your browser. Close the running app and replace its executable to update. Your settings are stored separately.
+
+The update check contacts GitHub only when requested. It sends no game settings, IP selections or logs and never downloads or runs a replacement binary. **Settings → Other Projects → [RockyKit](https://github.com/xiRocKyz/RockyKit)** opens the project on GitHub.
+
 ![RouteZero server browser](docs/routezero.png)
 
 ## Block a location
@@ -66,6 +76,6 @@ cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 ```
 
-Run `target\release\routezero.exe`. Two optional tests need local Rocket League logs and read access to Windows Firewall. Run those with `cargo test --release --locked -- --include-ignored`. Tests construct unattached COM rules, simulate write failures and exercise the UI. The default suite never writes live policy.
+Run `target\release\routezero.exe`. Optional tests need local Rocket League logs, read access to Windows Firewall and network access to the public GitHub release API. Run those with `cargo test --release --locked -- --include-ignored`. Tests construct unattached COM rules, simulate write failures and exercise the UI. The default suite never writes live policy.
 
 A separate, feature-gated integration test requires explicit permission and an elevated test process. It creates, pauses, resumes, replaces, then removes a temporary pair limited to the test executable and the documentation address `192.0.2.1`. Run only `cargo test --features live-firewall-test --release firewall::tests::isolated_lifecycle -- --exact --ignored` in an authorized test environment. Do not combine this feature with the general `--include-ignored` command.
