@@ -125,6 +125,13 @@ pub fn refresh(game: &mut Game) -> Result<String, String> {
 mod tests {
     use super::*;
     #[test]
+    fn me6_stops_before_the_dammam_range() {
+        let ips = ["35.252.0.1", "35.252.31.255", "35.252.32.0", "35.252.64.1"]
+            .map(|s| s.parse::<Ipv4Addr>().unwrap());
+        let map = assign(&crate::model::catalog(1), ips.into());
+        assert_eq!(map["ME6"], BTreeSet::from([ips[0], ips[1]]));
+    }
+    #[test]
     fn filters_other_services() {
         let data = r#"DevOnline: 34.18.14.1:443
 RegionPinger_X_0 PingRegions ("34.18.14.9:15001","34.18.14.9:15002","192.0.2.5:15001")

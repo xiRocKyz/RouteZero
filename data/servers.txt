@@ -5,7 +5,7 @@
 1|Europe|EU7|London|United Kingdom|18.168.57.43,18.170.210.146|18.168.0.0/14
 1|Europe|EU9|Paris|France|13.39.104.7,35.180.232.234|13.36.0.0/14,35.180.0.0/16
 1|Middle East|ME4|Doha|Qatar|34.18.35.38,34.18.148.5|34.18.0.0/16
-1|Middle East|ME6|Tel Aviv|Israel|34.165.169.23,34.165.118.240|34.165.0.0/16
+1|Middle East|ME6|Tel Aviv|Israel|34.165.169.23,34.165.118.240|34.165.0.0/16,35.252.0.0/19
 1|North America|USE1|Northern Virginia|United States|3.239.138.207,3.237.132.217|3.224.0.0/12
 1|North America|USE3|Ohio|United States|3.144.60.241,3.143.31.247|3.144.0.0/13,3.136.0.0/13
 1|North America|USC1|Dallas|United States|18.88.24.99,18.88.17.153|18.88.0.0/18

@@ -360,12 +360,21 @@ mod tests {
             ..Default::default()
         };
         g.selected.extend(["ME6".into(), "EU5".into()]);
-        assert_eq!(g.addresses().len(), 4);
+        let exact = g.addresses();
+        assert_eq!(exact.len(), 4);
+        assert!(exact.contains("34.165.169.23") && exact.contains("34.165.118.240"));
+        assert!(exact.iter().all(|entry| !entry.contains('/')));
         g.broad = true;
         assert_eq!(
             g.addresses(),
-            BTreeSet::from(["18.156.0.0/14".into(), "34.165.0.0/16".into()])
+            BTreeSet::from([
+                "18.156.0.0/14".into(),
+                "34.165.0.0/16".into(),
+                "35.252.0.0/19".into()
+            ])
         );
+        g.broad = false;
+        assert_eq!(g.addresses(), exact);
         assert!(
             g.add(Server {
                 city: "Test".into(),
