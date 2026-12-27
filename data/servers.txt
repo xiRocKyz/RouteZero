@@ -1,0 +1,27 @@
+# game|region|code|location|country|observed IPv4 hosts|matching provider prefixes (optional)
+1|Europe|EU1|Stockholm|Sweden|16.171.18.147,56.228.11.120|16.170.0.0/15,56.228.0.0/16
+1|Europe|EU3|Dublin|Ireland|54.229.126.245,52.208.143.88|54.229.0.0/16,52.208.0.0/13
+1|Europe|EU5|Frankfurt|Germany|18.157.26.251,18.156.225.77|18.156.0.0/14
+1|Europe|EU7|London|United Kingdom|18.168.57.43,18.170.210.146|18.168.0.0/14
+1|Europe|EU9|Paris|France|13.39.104.7,35.180.232.234|13.36.0.0/14,35.180.0.0/16
+1|Middle East|ME4|Doha|Qatar|34.18.35.38,34.18.148.5|34.18.0.0/16
+1|Middle East|ME6|Tel Aviv|Israel|34.165.169.23,34.165.118.240|34.165.0.0/16
+1|North America|USE1|Northern Virginia|United States|3.239.138.207,3.237.132.217|3.224.0.0/12
+1|North America|USE3|Ohio|United States|3.144.60.241,3.143.31.247|3.144.0.0/13,3.136.0.0/13
+1|North America|USC1|Dallas|United States|18.88.24.99,18.88.17.153|18.88.0.0/18
+1|North America|USW1|Northern California|United States|3.101.178.217,3.101.180.58|3.101.0.0/16
+1|North America|USW3|Oregon|United States|44.243.56.205,184.34.109.118|44.224.0.0/11,184.32.0.0/14
+1|Asia|ASC1|Hong Kong|Hong Kong SAR|18.163.49.58|18.163.0.0/16
+1|Asia|IND1|Mumbai|India|15.207.124.197,43.205.245.66|15.206.0.0/15,43.204.0.0/15
+1|Asia|ASM1|Singapore|Southeast Asia|54.255.9.42,47.129.99.52|54.255.0.0/16,47.128.0.0/14
+1|Asia|JPN1|Tokyo|Japan|35.79.98.121,35.78.159.166|35.72.0.0/13
+1|Oceania|OCE1|Sydney|Australia|3.25.183.197,3.26.120.107|3.24.0.0/14
+1|South America|SAM1|São Paulo|Brazil|15.228.27.90,15.228.26.180|15.228.0.0/15
+1|Africa|SAF1|Cape Town|South Africa|13.245.183.29|13.244.0.0/15
+2|Europe|ams1|Amsterdam|Netherlands · shared relay|137.221.78.97,137.221.80.101,137.221.88.97|
+2|Europe|gen1|Hamina|Finland|34.88.118.28,35.228.25.181,35.228.47.196|34.88.0.0/16,35.228.0.0/16
+2|Middle East|gmec2|Dammam|Saudi Arabia|34.166.47.239,35.252.38.41|34.166.0.0/16,35.252.32.0/19
+2|Asia|gsg1|Singapore|Southeast Asia|34.124.153.46,34.87.126.22|34.124.128.0/17,34.87.0.0/17
+2|Asia|gtk1|Tokyo|Japan|34.146.23.220,34.180.105.186|34.146.0.0/16,34.180.64.0/18
+2|Asia|tpe1|Taipei|Taiwan|5.42.160.175,5.42.160.177|
+2|South America|gbr1|São Paulo|Brazil|35.199.95.236,34.39.157.5|35.199.64.0/18,34.39.128.0/17

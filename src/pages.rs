@@ -1,0 +1,580 @@
+use super::*;
+
+fn heading(ui: &Ui, t: Theme, r: Rect, k: &str, title: &str, width: f32) -> f32 {
+    let h = t.size(46., 36.);
+    icon(ui, pos2(r.left() + 16., r.top() + h / 2.), 30., k, t.accent);
+    text(
+        ui,
+        rect(r.left() + 44., r.top(), width - 44., h),
+        title,
+        t.size(30., 24.),
+        "bold",
+        t.fg,
+    );
+    r.top() + h
+}
+
+impl App {
+    pub(super) fn servers(&mut self, ui: &mut Ui, t: Theme, r: Rect) {
+        let (x, w, right) = (r.left(), r.width(), r.right());
+        let narrow = w < 700.;
+        let mut y = heading(
+            ui,
+            t,
+            r,
+            "pad",
+            &self.game().name,
+            w - if narrow { 174. } else { 314. },
+        );
+        let by = (y + r.top() - t.button) / 2.;
+        let exe = &self.game().exe;
+        let launcher = if exe.is_empty() {
+            "Choose game file"
+        } else if exe.contains("Steam") {
+            "Steam"
+        } else if exe.contains("Epic") {
+            "Epic Games"
+        } else if exe.contains("Battle.net") {
+            "Battle.net"
+        } else {
+            "Game file"
+        };
+        let bw = if narrow { 36. } else { 148. };
+        if t.button(
+            ui,
+            rect(right - 128. - bw, by, bw, t.button),
+            "Choose game executable",
+            "folder",
+            if narrow { "" } else { launcher },
+            "secondary",
+        ) {
+            self.choose();
+        }
+        if t.button(
+            ui,
+            rect(right - 118., by, 118., t.button),
+            "new-server",
+            "plus",
+            "Add server",
+            "secondary",
+        ) {
+            self.open(Dialog::AddServer(Server::default()));
+        }
+        let tabh = t.size(43., 38.);
+        t.line(ui, x, y + tabh, w);
+        let mut tx = x;
+        for (i, (title, width)) in [("All servers", 102.), ("Selected", 94.), ("Custom", 84.)]
+            .into_iter()
+            .enumerate()
+        {
+            let row = rect(tx, y, width, tabh);
+            let res = t.hit(ui, row, ("tab", i));
+            let active = self.tab == i;
+            text(
+                ui,
+                row.with_min_x(tx + 10.),
+                title,
+                14.,
+                "semi",
+                if active || res.hovered() {
+                    t.accent
+                } else {
+                    t.muted
+                },
+            );
+            if active {
+                ui.painter()
+                    .rect_filled(rect(tx, y + tabh - 2., width, 2.), 0, t.accent);
+            }
+            if res.clicked() {
+                self.tab = i;
+                self.region.clear();
+                self.query.clear();
+            }
+            tx += width;
+        }
+        let broad = self.game().broad;
+        if !self.game().presets.is_empty() {
+            let scope = rect(right - 179., y, 179., tabh);
+            let res=t.hit(ui,scope,"scope").on_hover_text("Toggle between observed hosts and wider shared provider ranges. Review addresses before applying.");
+            text(
+                ui,
+                scope,
+                if broad {
+                    "Provider ranges"
+                } else {
+                    "Exact IPs only"
+                },
+                13.,
+                "mono",
+                if broad { t.accent } else { t.muted },
+            );
+            icon(
+                ui,
+                pos2(right - 38., scope.center().y),
+                17.,
+                "refresh",
+                t.muted,
+            );
+            if res.clicked() {
+                self.edit().broad = !broad;
+            }
+        }
+        y += tabh + t.gap;
+        let sh = t.size(50., 39.);
+        t.field(
+            ui,
+            rect(x, y, w, sh),
+            "query",
+            &mut self.query,
+            "Search by location, server code or IP",
+            true,
+            std::mem::take(&mut self.focus),
+        );
+        y += sh + t.gap;
+        if !self.region.is_empty() {
+            if t.button(
+                ui,
+                rect(x, y, 158., t.button),
+                "clear-region",
+                "close",
+                &self.region,
+                "selected",
+            ) {
+                self.region.clear();
+            }
+            y += t.button + 8.;
+        }
+        let plan = Plan::from_game(self.game());
+        let n = self.game().selected.len();
+        let changed = self.live.as_ref().is_ok_and(|s| !s.matches(&plan));
+        let foot = r.bottom() - t.button;
+        t.line(ui, x, foot - t.gap, w);
+        let info = if changed {
+            "Pending changes"
+        } else if self.live.is_err() {
+            "Status unknown"
+        } else if n > 0 {
+            "Rules installed"
+        } else {
+            "No changes"
+        };
+        text(
+            ui,
+            rect(x, foot, w - 254., t.button),
+            &format!("{n} selected   /   {info}"),
+            13.,
+            "mono",
+            if changed { t.accent } else { t.muted },
+        );
+        if n > 0
+            && t.button(
+                ui,
+                rect(right - 246., foot, 90., t.button),
+                "clear",
+                "",
+                "Clear all",
+                "quiet",
+            )
+        {
+            self.edit().selected.clear();
+        }
+        if t.button(
+            ui,
+            rect(right - 150., foot, 150., t.button),
+            "review",
+            "shield",
+            "Review rules",
+            if changed { "primary" } else { "disabled" },
+        ) {
+            if !plan.targets.is_empty() && !model::valid_exe(&plan.exe) {
+                self.choose();
+            } else {
+                self.open(Dialog::Review(plan));
+            }
+        }
+        let code = x + w * 0.38;
+        let addr = x + w * 0.55;
+        for (xx, title) in [
+            (x + 12., "LOCATION"),
+            (code, "CODE"),
+            (addr, if broad { "TARGET" } else { "IP ADDRESS" }),
+            (right - 79., "BLOCK"),
+        ] {
+            text(ui, rect(xx, y, 119., 28.), title, 13., "mono", t.muted);
+        }
+        y += 30.;
+        t.line(ui, x, y, w);
+        let mut child =
+            ui.new_child(UiBuilder::new().max_rect(rect(x, y + 1., w, foot - t.gap - y - 3.)));
+        let g = self.game();
+        let rows: Vec<_> = g
+            .rows()
+            .filter(|s| {
+                (self.region.is_empty() || s.region == self.region)
+                    && (self.tab == 0
+                        || (self.tab == 1 && g.selected.contains(&s.code))
+                        || (self.tab == 2 && s.region == "Custom"))
+                    && s.matches(&self.query)
+            })
+            .collect();
+        let mut toggle = None;
+        let mut details = None;
+        let h = t.size(62., 46.);
+        if rows.is_empty() {
+            let msg = if self.tab == 1 && n == 0 {
+                "Select a server in All servers to stage a block."
+            } else if self.query.is_empty() {
+                "Use Add server to enter a location and its IPs."
+            } else {
+                "No servers match your search."
+            };
+            text(
+                &child,
+                rect(x + 12., y + 8., w - 24., 46.),
+                msg,
+                14.,
+                "",
+                t.muted,
+            );
+        }
+        child.spacing_mut().item_spacing.y = 0.;
+        ScrollArea::vertical()
+            .id_salt(("rows", g.id, self.tab, &self.region, &self.query))
+            .auto_shrink([false, false])
+            .show_rows(&mut child, h, rows.len(), |ui, range| {
+                for i in range {
+                    let s = rows[i];
+                    let (row, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+                    let on = g.selected.contains(&s.code);
+                    let mid = row.center().y;
+                    let switch = rect(right - 92., row.top(), 80., h);
+                    let res = t
+                        .hit(ui, switch, ("toggle", &s.code))
+                        .on_hover_text("Stage or clear a block for this server");
+                    let detail = t
+                        .hit(ui, row.with_max_x(switch.left()), ("detail", &s.code))
+                        .on_hover_text("View addresses and source");
+                    if res.hovered() || detail.hovered() || on {
+                        ui.painter().rect_filled(row, 0, t.hover);
+                    } else if i % 2 == 0 {
+                        ui.painter().rect_filled(row, 0, t.panel);
+                    }
+                    icon(
+                        ui,
+                        pos2(x + 22., mid),
+                        18.,
+                        "pin",
+                        if on { t.accent } else { t.muted },
+                    );
+                    let sub = if s.country.is_empty() {
+                        s.region.clone()
+                    } else if narrow || s.region == "Custom" {
+                        s.country.clone()
+                    } else {
+                        format!("{}  ·  {}", s.country, s.region)
+                    };
+                    text(
+                        ui,
+                        rect(x + 46., mid - 21., code - x - 48., 22.),
+                        &s.city,
+                        15.,
+                        "semi",
+                        t.fg,
+                    );
+                    text(
+                        ui,
+                        rect(x + 46., mid + 1., code - x - 48., 19.),
+                        &sub,
+                        13.,
+                        "",
+                        t.muted,
+                    );
+                    text(
+                        ui,
+                        rect(code, row.top(), addr - code - 5., h),
+                        &s.code,
+                        14.,
+                        "mono",
+                        if on { t.accent } else { t.fg },
+                    );
+                    let mut targets = s.targets(broad).split(',');
+                    let first = targets.next().unwrap_or_default();
+                    let more = targets.count();
+                    let label = if more == 0 {
+                        first.to_owned()
+                    } else {
+                        format!("{first}  +{more}")
+                    };
+                    text(
+                        ui,
+                        rect(addr, row.top(), switch.left() - addr, h),
+                        &label,
+                        13.,
+                        "mono",
+                        t.muted,
+                    );
+                    t.toggle(ui, pos2(right - 56., mid), res.id.with("track"), on);
+                    if res.clicked() {
+                        toggle = Some(s.code.clone());
+                    }
+                    if detail.clicked() {
+                        details = Some(((*s).clone(), s.region == "Custom"));
+                    }
+                }
+            });
+        if let Some(code) = toggle {
+            let selected = &mut self.edit().selected;
+            if !selected.remove(&code) {
+                selected.insert(code);
+            }
+        }
+        if let Some((s, custom)) = details {
+            self.open(Dialog::Details(s, custom));
+        }
+    }
+
+    pub(super) fn rules(&mut self, ui: &mut Ui, t: Theme, r: Rect) {
+        let y = heading(ui, t, r, "shield", "Firewall rules", r.width() - 120.);
+        if t.button(
+            ui,
+            rect(r.right() - 112., r.top(), 112., t.button),
+            "read",
+            "refresh",
+            "Refresh",
+            "secondary",
+        ) {
+            self.refresh();
+        }
+        let mut child = ui.new_child(UiBuilder::new().max_rect(r.with_min_y(y + t.gap)));
+        ScrollArea::vertical()
+            .id_salt("policy")
+            .show(&mut child, |ui| self.policy_body(ui, t));
+    }
+    fn policy_body(&mut self, ui: &mut Ui, t: Theme) {
+        let g = self.game();
+        ui.label(RichText::new(&g.name).font(font(20., "semi")));
+        ui.label(
+            RichText::new(format!("RouteZero   /   Game {}   /   All profiles", g.id))
+                .font(font(13., "mono"))
+                .color(t.muted),
+        );
+        ui.separator();
+        let state = match &self.live {
+            Err(e) => {
+                ui.colored_label(t.error, e);
+                return;
+            }
+            Ok(s) => s,
+        };
+        if !state.enabled {
+            ui.colored_label(
+                t.error,
+                "Windows Firewall is disabled on an active profile. Rules may have no effect.",
+            );
+        }
+        for (i, title) in ["Inbound", "Outbound"].into_iter().enumerate() {
+            ui.add_space(6.);
+            ui.label(RichText::new(title).font(font(15., "semi")));
+            if let Some(rule) = &state.pair[i] {
+                ui.label(
+                    RichText::new(format!(
+                        "{}   {}",
+                        if rule.tcp { "TCP" } else { "UDP" },
+                        rule.exe
+                    ))
+                    .font(font(13., "mono"))
+                    .color(t.muted),
+                );
+                if rule.targets.is_empty() {
+                    ui.colored_label(
+                        t.error,
+                        "Modified or inactive rule. Review it in Windows Firewall.",
+                    );
+                } else {
+                    ui.label(
+                        RichText::new(rule.csv().replace(',', ", "))
+                            .font(font(13., "mono"))
+                            .color(t.accent),
+                    );
+                }
+            } else {
+                ui.colored_label(t.muted, "No RouteZero rule installed");
+            }
+            ui.add_space(6.);
+            ui.separator();
+        }
+        ui.label("Rules persist after RouteZero closes. Only the executable shown in each rule is affected.");
+        if state.count() > 0 {
+            let (row, _) = ui.allocate_exact_size(vec2(186., t.button), Sense::hover());
+            if t.button(ui, row, "remove", "close", "Remove game rules", "danger") {
+                let mut p = Plan::from_game(g);
+                p.targets.clear();
+                self.open(Dialog::Review(p));
+            }
+        } else {
+            let (row, _) = ui.allocate_exact_size(vec2(150., t.button), Sense::hover());
+            if t.button(ui, row, "servers", "server", "View servers", "primary") {
+                self.navigate(Page::Servers, self.cfg.current);
+            }
+        }
+    }
+    pub(super) fn settings(&mut self, ui: &mut Ui, t: Theme, r: Rect) {
+        let y = heading(ui, t, r, "settings", "Settings", r.width());
+        let mut child = ui.new_child(UiBuilder::new().max_rect(r.with_min_y(y + t.gap)));
+        ScrollArea::vertical()
+            .id_salt("settings")
+            .show(&mut child, |ui| self.settings_body(ui, t));
+    }
+    fn settings_body(&mut self, ui: &mut Ui, t: Theme) {
+        ui.label(RichText::new("Appearance").font(font(20., "semi")));
+        for (index, label) in ["Light theme", "Compact layout"].into_iter().enumerate() {
+            let (row, _) = ui
+                .allocate_exact_size(vec2(ui.available_width(), t.size(44., 36.)), Sense::hover());
+            let res = t.hit(ui, row, label);
+            if res.hovered() {
+                ui.painter().rect_filled(row, 4, t.hover);
+            }
+            text(ui, row, label, 15., "", t.fg);
+            let flag = if index == 0 {
+                &mut self.cfg.light
+            } else {
+                &mut self.cfg.compact
+            };
+            text(
+                ui,
+                row.with_min_x(row.right() - 96.),
+                if *flag { "On" } else { "Off" },
+                13.,
+                "mono",
+                if *flag { t.accent } else { t.muted },
+            );
+            t.toggle(
+                ui,
+                pos2(row.right() - 27., row.center().y),
+                res.id.with("track"),
+                *flag,
+            );
+            if res.clicked() {
+                *flag = !*flag;
+                self.dirty = true;
+            }
+        }
+        for (label, items, selected) in [
+            (
+                "Accent",
+                &["Lime", "Ice", "Ember", "Iris"][..],
+                &mut self.cfg.accent,
+            ),
+            (
+                "Motion",
+                &["Normal", "Reduced", "Off"][..],
+                &mut self.cfg.motion,
+            ),
+        ] {
+            let (row, _) =
+                ui.allocate_exact_size(vec2(ui.available_width(), t.button), Sense::hover());
+            text(ui, row, label, 15., "", t.fg);
+            for (j, name) in items.iter().enumerate() {
+                let bx = row.right() - (items.len() - j) as f32 * 90.;
+                if t.button(
+                    ui,
+                    rect(bx, row.top(), 82., t.button),
+                    name,
+                    "",
+                    name,
+                    if *selected == j {
+                        "selected"
+                    } else {
+                        "secondary"
+                    },
+                ) {
+                    *selected = j;
+                    self.dirty = true;
+                }
+            }
+        }
+        ui.add_space(t.gap);
+        ui.separator();
+        ui.label(RichText::new(&self.game().name).font(font(20., "semi")));
+        let (protocol, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), t.button), Sense::hover());
+        text(ui, protocol, "Game protocol", 15., "", t.fg);
+        for (tcp, title, offset) in [(false, "UDP", 180.), (true, "TCP", 90.)] {
+            if t.button(
+                ui,
+                rect(protocol.right() - offset, protocol.top(), 82., t.button),
+                title,
+                "",
+                title,
+                if self.game().tcp == tcp {
+                    "selected"
+                } else {
+                    "secondary"
+                },
+            ) {
+                self.edit().tcp = tcp;
+            }
+        }
+        let path = &self.game().exe;
+        ui.label(
+            RichText::new(if path.is_empty() {
+                "No executable selected"
+            } else {
+                path
+            })
+            .font(font(13., "mono"))
+            .color(t.muted),
+        );
+        let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), t.button), Sense::hover());
+        if t.button(
+            ui,
+            rect(row.left(), row.top(), 172., t.button),
+            "choose",
+            "folder",
+            "Choose game file",
+            "secondary",
+        ) {
+            self.choose();
+        }
+        if self.game().id > 2
+            && t.button(
+                ui,
+                rect(row.left() + 184., row.top(), 140., t.button),
+                "remove-game",
+                "close",
+                "Remove game",
+                "danger",
+            )
+        {
+            self.refresh();
+            if self.live.as_ref().is_ok_and(|s| s.count() == 0) {
+                self.open(Dialog::RemoveGame);
+            } else {
+                self.open(Dialog::Message(
+                    "Verify and remove this game's firewall rules first.".into(),
+                ));
+            }
+        }
+        ui.add_space(t.gap);
+        ui.separator();
+        ui.label(RichText::new("Server data").font(font(20., "semi")));
+        if self.game().id == 1 {
+            let (row, _) = ui.allocate_exact_size(vec2(220., t.button), Sense::hover());
+            if t.button(
+                ui,
+                row,
+                "logs",
+                "refresh",
+                "Refresh from local logs",
+                "secondary",
+            ) {
+                let message = rocket::refresh(self.edit()).unwrap_or_else(|e| e);
+                self.open(Dialog::Message(message));
+            }
+            ui.label("Reads up to five recent Rocket League logs in Documents. Replaces previous local observations. No uploads.");
+        }
+        ui.label("Rocket League locations are inferred from region probes. Overwatch addresses are community observations. Hosts can rotate and relays may serve multiple regions.");
+        ui.label("Open a server row to inspect its addresses. Blocking can prevent joining a match and may trigger a leaver penalty. Test outside competitive queues.");
+    }
+}
