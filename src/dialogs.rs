@@ -26,11 +26,12 @@ impl App {
         let mut remove = None;
         let locked = matches!(d, Dialog::Working);
         let (title, ok) = match &d {
-            Dialog::Choose(_) => ("Choose game file", "Browse…"),
+            Dialog::Choose(..) => ("Choose game file", "Browse…"),
             Dialog::AddGame(..) => ("Add game", "Add game"),
             Dialog::AddServer(_) => ("Add server", "Add server"),
             Dialog::Review(p) if p.targets.is_empty() => ("Remove firewall rules?", "Remove rules"),
-            Dialog::Review(_) => ("Review firewall rules", "Apply rules"),
+            Dialog::Review(p) if !p.active => ("Update paused rules", "Save rules"),
+            Dialog::Review(_) => ("Review changes", "Apply rules"),
             Dialog::RemoveGame => ("Remove game?", "Remove game"),
             Dialog::Working => ("Waiting for Windows…", ""),
             Dialog::Message(_) => ("RouteZero", "Close"),
@@ -43,7 +44,7 @@ impl App {
             ui.label(RichText::new(title).font(font(24., "bold")));
             ui.separator();
             match &mut d {
-                Dialog::Choose(found) => {
+                Dialog::Choose(found, continue_review) => {
                     ui.label(format!("Select the {} installation to filter. Only one executable is blocked per game.",self.game().name));
                     ScrollArea::vertical().max_height(180.).show(ui, |ui| {
                         for path in found {
@@ -71,6 +72,9 @@ impl App {
                             );
                             if res.clicked() {
                                 self.edit().exe = path.clone();
+                                if *continue_review {
+                                    self.review();
+                                }
                                 close = true;
                             }
                         }
@@ -121,7 +125,21 @@ impl App {
                         RichText::new(format!("{}   /   {}", s.city, s.code))
                             .font(font(20., "semi")),
                     );
-                    ui.label(if *custom{"Custom entry. Addresses supplied locally."}else if self.game().id==1{"Rocket League region probes, December 2026. The code and location are inferred from log order and cloud geography. Match hosts can differ."}else{"Overwatch custom match observations, February 2026. Blizzard relays can serve multiple regions."});
+                    ui.label(if *custom{"Custom entry supplied locally."}else{
+                        match self.game().id{
+                            1=>"Rocket League region probes. Codes and locations are inferred from game logs and cloud regions. Match hosts can differ.",
+                            2=>"Community observations and Overwatch Server Lock edge ranges. Relays may carry matches from multiple locations. A /24 covers 256 addresses.",
+                            3..=6=>"Valve Steam Datagram Relay. This code identifies a relay site. Blocking it can change the network path without changing the match server.",
+                            7=>"Epic Games subregion ping endpoint. The code comes from the DNS name. Blocking these probes may only affect latency measurements.",
+                            _=>"Custom server."
+                        }
+                    });
+                    if self.game().id == 7 && !*custom {
+                        ui.monospace(format!(
+                            "ping-{}.ds.on.epicgames.com",
+                            s.code.to_lowercase()
+                        ));
+                    }
                     ScrollArea::vertical().max_height(168.).show(ui, |ui| {
                         ui.label(RichText::new(s.hosts.replace(',', "\n")).font(font(13., "mono")));
                         if !s.networks.is_empty() {
@@ -147,7 +165,17 @@ impl App {
                             "Remove both RouteZero rules for this game and clear the selection?",
                         );
                     } else {
-                        ui.label(format!("Block inbound and outbound {} on all firewall profiles. These rules replace this game's previous pair and persist after closing RouteZero.",if plan.tcp{"TCP"}else{"UDP"}));
+                        let protocol = if plan.tcp { "TCP" } else { "UDP" };
+                        ui.label(format!(
+                            "Inbound and outbound {protocol} · {} targets · All network profiles",
+                            plan.targets.len()
+                        ));
+                        if !plan.active {
+                            ui.colored_label(
+                                t.accent,
+                                "Blocking will stay paused until you turn it back on.",
+                            );
+                        }
                         ScrollArea::vertical().max_height(92.).show(ui, |ui| {
                             ui.label(
                                 RichText::new(&plan.exe)
@@ -170,13 +198,27 @@ impl App {
                                 );
                             }
                         });
-                        if self.game().id == 1 {
-                            ui.label("Rocket League codes are inferred from region probes. Match addresses can differ.");
+                        if plan.targets.iter().any(|s| s.contains('/')) {
+                            ui.colored_label(
+                                t.error,
+                                "Network ranges may block other connections from this game.",
+                            );
                         }
-                        if self.game().broad {
-                            ui.colored_label(t.error,"Shared provider ranges may also block unrelated traffic from this game.");
+                        if self
+                            .game()
+                            .selected
+                            .iter()
+                            .any(|code| self.game().presets.iter().any(|s| &s.code == code))
+                        {
+                            ui.label(match plan.id{
+                                1|7=>"Ping endpoints can differ from actual match servers.",
+                                2..=6=>"Relays may serve several locations. A block can change the path without changing the match server.",
+                                _=>""
+                            });
                         }
-                        ui.label("Blocks can cause failed joins or leaver penalties. Matchmaking may still assign a blocked server. Test outside ranked play.");
+                        ui.label(
+                            "Rules persist after closing. A failed join may trigger a penalty.",
+                        );
                     }
                     ui.colored_label(t.muted, "Windows may request administrator permission.");
                 }
@@ -235,10 +277,13 @@ impl App {
         }
         if confirmed {
             match &d {
-                Dialog::Choose(_) => {
+                Dialog::Choose(_, continue_review) => {
                     if let Some(file) = firewall::browse() {
                         if model::valid_exe(&file) {
                             self.edit().exe = file;
+                            if *continue_review {
+                                self.review();
+                            }
                             return;
                         }
                         self.error = "Select a local .exe file.".into();
@@ -275,15 +320,7 @@ impl App {
                     if let Err(e) = p.validate() {
                         self.error = e;
                     } else {
-                        let (tx, rx) = mpsc::channel();
-                        self.pending = Some((p.clone(), rx));
-                        let ctx = ctx.clone();
-                        let plan = p.clone();
-                        std::thread::spawn(move || {
-                            let _ = tx.send(firewall::elevate(&plan));
-                            ctx.request_repaint();
-                        });
-                        self.open(Dialog::Working);
+                        self.start_change(ctx, p.clone(), false);
                         return;
                     }
                 }

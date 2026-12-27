@@ -1,4 +1,4 @@
-# game|region|code|location|country|observed IPv4 hosts|matching provider prefixes (optional)
+# game|region|code|location|country|listed IPv4 addresses or relay CIDRs|matching provider prefixes (optional)
 1|Europe|EU1|Stockholm|Sweden|16.171.18.147,56.228.11.120|16.170.0.0/15,56.228.0.0/16
 1|Europe|EU3|Dublin|Ireland|54.229.126.245,52.208.143.88|54.229.0.0/16,52.208.0.0/13
 1|Europe|EU5|Frankfurt|Germany|18.157.26.251,18.156.225.77|18.156.0.0/14
@@ -25,3 +25,72 @@
 2|Asia|gtk1|Tokyo|Japan|34.146.23.220,34.180.105.186|34.146.0.0/16,34.180.64.0/18
 2|Asia|tpe1|Taipei|Taiwan|5.42.160.175,5.42.160.177|
 2|South America|gbr1|São Paulo|Brazil|35.199.95.236,34.39.157.5|35.199.64.0/18,34.39.128.0/17
+# Community-reported Blizzard relay endpoints and edge ranges
+2|Asia|icn1|Seoul|South Korea · relay|137.221.84.97,137.221.84.99,137.221.84.101|137.221.84.0/24
+2|North America|ord1|Chicago|United States · relay|137.221.69.97,137.221.69.103|137.221.69.0/24
+2|North America|las1|Las Vegas|United States · relay range|137.221.83.0/24|
+2|Oceania|syd2|Sydney|Australia · relay range|137.221.85.0/24|
+# Valve SDR config revision 1797464577. Only codes with relay addresses are included.
+3,4,5,6|Europe|ams|Amsterdam|Netherlands|155.133.248.36,155.133.248.37,155.133.248.40,155.133.248.41|
+3,4,5,6|Europe|fra|Frankfurt|Germany|155.133.226.68,155.133.226.70,155.133.226.72,155.133.226.77,155.133.226.84,155.133.226.85,155.133.226.86,155.133.226.87,162.254.197.36,162.254.197.37,162.254.197.43,162.254.197.45,162.254.197.52,162.254.197.53,162.254.197.55,162.254.197.56|
+3,4,5,6|Europe|dfra|Frankfurt|Germany · DataPacket|89.222.108.161,89.222.108.162|
+3,4,5,6|Europe|dhel|Helsinki|Finland · DataPacket|83.94.71.26,83.94.71.27|
+3,4,5,6|Europe|lhr|London|United Kingdom|162.254.196.66,162.254.196.70,162.254.196.82,162.254.196.85|
+3,4,5,6|Europe|dlhr|London|United Kingdom · DataPacket|212.102.63.139,212.102.63.140|
+3,4,5,6|Europe|mad|Madrid|Spain|155.133.246.34,155.133.246.39,155.133.246.40,155.133.246.50|
+3,4,5,6|Europe|par|Paris|France|185.25.182.18,185.25.182.19,185.25.182.50,185.25.182.51|
+3,4,5,6|Europe|sto2|Stockholm - Bromma|Sweden|155.133.252.37,155.133.252.38,155.133.252.52,155.133.252.53,155.133.252.84,155.133.252.85,155.133.252.86,155.133.252.87,155.133.252.88,155.133.252.89|
+3,4,5,6|Europe|sto|Stockholm - Kista|Sweden|162.254.198.101,162.254.198.102,162.254.198.103,162.254.198.156,162.254.198.41,162.254.198.42,162.254.198.43,162.254.198.47,162.254.198.49,162.254.198.50,162.254.198.51|
+3,4,5,6|Europe|vie|Vienna|Austria|146.66.155.66,146.66.155.67,146.66.155.68,146.66.155.69,146.66.155.72,146.66.155.73|
+3,4,5,6|Europe|dvie|Vienna|Austria · DataPacket|152.233.52.81,152.233.52.82|
+3,4,5,6|Europe|waw|Warsaw|Poland|155.133.230.100,155.133.230.101,155.133.230.102,155.133.230.117,155.133.230.119,155.133.230.121|
+3,4,5,6|Middle East|dxb|Dubai|United Arab Emirates|185.25.183.163,185.25.183.179|
+3,4,5,6|Middle East|dfjr|Fujairah|United Arab Emirates · DataPacket|89.222.117.194,89.222.117.200|
+3,4,5,6|North America|atl|Atlanta|Georgia, US|162.254.199.170,162.254.199.173,162.254.199.178,162.254.199.180|
+3,4,5,6|North America|ord|Chicago|Illinois, US|162.254.193.71,162.254.193.73,162.254.193.98,162.254.193.99|
+3,4,5,6|North America|dfw|Dallas|Texas, US|162.254.194.37,162.254.194.38,162.254.194.53,162.254.194.54|
+3,4,5,6|North America|lax|Los Angeles|California, US|162.254.195.52,162.254.195.53,162.254.195.70,162.254.195.72|
+3,4,5,6|North America|sea|Seattle|Washington, US|205.196.6.135,205.196.6.149|
+3,4,5,6|North America|iad|Sterling|Virginia, US|162.254.192.102,162.254.192.103,162.254.192.88,162.254.192.89|
+3,4,5,6|South America|eze|Buenos Aires|Argentina|155.133.255.162,155.133.255.163,155.133.255.98,155.133.255.99|
+3,4,5,6|South America|lim|Lima|Peru|155.133.244.35,155.133.244.36,155.133.244.51,155.133.244.52|
+3,4,5,6|South America|scl|Santiago|Chile|155.133.249.163,155.133.249.179|
+3,4,5,6|South America|gru|São Paulo|Brazil|155.133.227.35,155.133.227.40,155.133.227.41,155.133.227.51,155.133.227.56,155.133.227.57|
+3|Asia|pekm|Beijing - Mobile|China|39.156.182.1,39.156.182.2,39.156.182.3,39.156.182.4,39.156.182.5|
+3|Asia|pekt|Beijing - Telecom|China|114.113.213.1,114.113.213.2,114.113.213.3,114.113.213.4,114.113.213.5|
+3|Asia|peku|Beijing - Unicom|China|111.206.90.1,111.206.90.2,111.206.90.3,111.206.90.4,111.206.90.5|
+3|Asia|ctum|Chengdu - Mobile|China|112.45.45.129,112.45.45.130,112.45.45.131,112.45.45.132,112.45.45.133,112.45.45.134|
+3|Asia|ctut|Chengdu - Telecom|China|118.123.224.192,118.123.224.193,118.123.224.242,118.123.224.243,118.123.224.244|
+3|Asia|ctuu|Chengdu - Unicom|China|101.206.160.192,101.206.160.193,101.206.160.194,101.206.160.195|
+3,4,5,6|Asia|maa2|Chennai - Ambattur|India|155.133.225.18,155.133.225.19|
+3|Asia|tgdm|Guangzhou - Mobile|China|120.233.106.112,120.233.106.113,120.233.106.114,120.233.106.115,120.233.106.116|
+3|Asia|tgdt|Guangzhou - Telecom|China|183.60.122.2,183.60.122.3,183.60.122.4,183.60.122.5,183.60.122.6|
+3|Asia|tgdu|Guangzhou - Unicom|China|58.254.163.32,58.254.163.33,58.254.163.34,58.254.163.35,58.254.163.36|
+3,4,5,6|Asia|hkg|Hong Kong|Steam relay|103.28.54.163,103.28.54.164,103.28.54.167,103.28.54.172,103.28.54.174,103.28.54.179,103.28.54.180,103.28.54.183,103.28.54.188,103.28.54.189|
+3,4,5,6|Asia|bom2|Mumbai|India|155.133.224.20,155.133.224.21|
+3,4,5,6|Asia|seo|Seoul|South Korea|146.66.152.36,146.66.152.37,146.66.152.41,146.66.152.42|
+3,4|Asia|pvgm|Shanghai - Mobile|China|117.185.19.1,117.185.19.2,117.185.19.3,117.185.19.33,117.185.19.34,117.185.19.35,117.185.19.4,117.185.19.5|
+3,4|Asia|pvgt|Shanghai - Telecom|China|180.163.126.1,180.163.126.2,180.163.126.3,61.152.104.1,61.152.104.2,61.152.104.3,61.152.104.4,61.152.104.5|
+3,4|Asia|pvgu|Shanghai - Unicom|China|140.206.227.129,140.206.227.130,140.206.227.131,140.206.227.132,140.206.227.133,140.206.227.161,140.206.227.162,140.206.227.163|
+3,4,5,6|Asia|sgp|Singapore|Steam relay|103.10.124.116,103.10.124.117,103.10.124.118,103.10.124.119,103.10.124.120,103.10.124.121|
+3,4,5,6|Asia|tyo|Tokyo Koto City|Japan|45.121.184.24,45.121.184.25,45.121.184.26,45.121.184.27,45.121.184.5,45.121.184.6|
+3,4,5,6|Oceania|gum|Guam|Steam relay|185.25.180.18,185.25.180.19|
+3,4,5,6|Oceania|syd|Sydney|Australia|103.10.125.20,103.10.125.21,103.10.125.40,103.10.125.41|
+3,4,5,6|Africa|jnb|Johannesburg|South Africa|155.133.238.178,155.133.238.194|
+# Epic Fortnite subregion probes, 2026-12-27. Codes are DNS suffixes.
+7|Europe|FR|France|Ping endpoint|13.37.148.3,13.37.152.32,15.236.8.96,15.237.20.100|
+7|Europe|DE|Germany|Ping endpoint|3.66.90.156,3.66.90.162,3.66.90.173,3.66.90.29|
+7|Europe|GB|United Kingdom|Ping endpoint|18.133.101.207,18.133.162.149,18.133.162.190,18.133.162.202|
+7|Middle East|BAH|Bahrain|Ping endpoint|34.18.144.86,34.18.160.3,34.18.44.54,34.18.61.96|
+7|Middle East|MUM|Mumbai|Ping endpoint|13.234.252.166,3.109.193.190,3.109.26.178,3.110.24.16|
+7|Middle East|IL|Israel|Ping endpoint|51.84.121.221,51.84.84.158,51.84.95.24,51.84.98.223|
+7|North America|IA|Iowa|Ping endpoint|34.133.188.100,34.135.129.44,34.67.222.217,34.71.204.240|
+7|North America|MX|Mexico|Ping endpoint|78.12.119.48,78.12.199.26,78.12.236.48,78.13.5.188|
+7|North America|NCAL|Northern California|Ping endpoint|3.101.95.110,3.101.95.137,3.101.95.156,3.101.95.175|
+7|North America|OH|Ohio|Ping endpoint|3.129.132.110,3.129.132.114,3.129.132.16,3.129.132.172|
+7|North America|OR|Oregon|Ping endpoint|35.86.57.246,44.230.113.121,44.237.247.68,52.41.253.108|
+7|North America|TX|Texas|Ping endpoint|18.88.1.126,18.88.1.169,18.88.1.174,18.88.1.178|
+7|North America|VA|Virginia|Ping endpoint|44.192.142.31,44.192.143.151,44.192.143.240,44.198.247.11|
+7|South America|SAO|São Paulo|Ping endpoint|15.228.25.118,15.228.25.138,15.228.25.140,15.228.25.156|
+7|Asia|TOK|Tokyo|Ping endpoint|35.72.18.102,35.72.18.106,35.72.18.108,35.72.18.156|
+7|Oceania|SYD|Sydney|Ping endpoint|3.25.159.13,3.25.159.42,3.25.159.51,3.25.159.65|

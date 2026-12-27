@@ -94,31 +94,42 @@ impl App {
             tx += width;
         }
         let broad = self.game().broad;
-        if !self.game().presets.is_empty() {
-            let scope = rect(right - 179., y, 179., tabh);
-            let res=t.hit(ui,scope,"scope").on_hover_text("Toggle between observed hosts and wider shared provider ranges. Review addresses before applying.");
+        if self.game().presets.iter().any(|s| !s.networks.is_empty()) {
+            let scope = rect(right - 156., y, 156., tabh);
+            let res = t.hit(ui, scope, "scope").on_hover_text(
+                "Include the wider shared network ranges shown in server details where available.",
+            );
             text(
                 ui,
                 scope,
-                if broad {
-                    "Provider ranges"
-                } else {
-                    "Exact IPs only"
-                },
-                13.,
-                "mono",
+                "Wider ranges",
+                14.,
+                "",
                 if broad { t.accent } else { t.muted },
             );
-            icon(
+            t.toggle(
                 ui,
-                pos2(right - 38., scope.center().y),
-                17.,
-                "refresh",
-                t.muted,
+                pos2(right - 22., scope.center().y),
+                res.id.with(self.game().id),
+                broad,
             );
             if res.clicked() {
                 self.edit().broad = !broad;
             }
+        } else if matches!(self.game().id, 3..=7) {
+            let label = if self.game().id == 7 {
+                "Ping endpoints"
+            } else {
+                "Steam relays"
+            };
+            text(
+                ui,
+                rect(right - 132., y, 132., tabh),
+                label,
+                13.,
+                "mono",
+                t.muted,
+            );
         }
         y += tabh + t.gap;
         let sh = t.size(50., 39.);
@@ -132,37 +143,78 @@ impl App {
             std::mem::take(&mut self.focus),
         );
         y += sh + t.gap;
-        if !self.region.is_empty() {
-            if t.button(
-                ui,
-                rect(x, y, 158., t.button),
-                "clear-region",
-                "close",
-                &self.region,
-                "selected",
-            ) {
+        if !self.region.is_empty() || (!self.query.trim().is_empty() && self.tab == 0) {
+            let filtered = !self.query.trim().is_empty();
+            let has_region = !self.region.is_empty();
+            if has_region
+                && t.button(
+                    ui,
+                    rect(x, y, 158., t.button),
+                    "clear-region",
+                    "close",
+                    &self.region,
+                    "selected",
+                )
+            {
                 self.region.clear();
+            }
+            let codes: Vec<_> = self
+                .game()
+                .rows()
+                .filter(|s| (!has_region || s.region == self.region) && s.matches(&self.query))
+                .map(|s| s.code.clone())
+                .collect();
+            let all = codes.iter().all(|c| self.game().selected.contains(c));
+            if !codes.is_empty()
+                && t.button(
+                    ui,
+                    rect(x + if has_region { 168. } else { 0. }, y, 144., t.button),
+                    "region-selection",
+                    "",
+                    match (all, filtered) {
+                        (true, true) => "Clear results",
+                        (false, true) => "Select results",
+                        (true, false) => "Clear region",
+                        _ => "Select region",
+                    },
+                    "secondary",
+                )
+            {
+                let selected = &mut self.edit().selected;
+                for code in codes {
+                    if all {
+                        selected.remove(&code);
+                    } else {
+                        selected.insert(code);
+                    }
+                }
             }
             y += t.button + 8.;
         }
-        let plan = Plan::from_game(self.game());
+        let plan = self.proposed();
         let n = self.game().selected.len();
         let changed = self.live.as_ref().is_ok_and(|s| !s.matches(&plan));
         let foot = r.bottom() - t.button;
         t.line(ui, x, foot - t.gap, w);
-        let info = if changed {
-            "Pending changes"
-        } else if self.live.is_err() {
-            "Status unknown"
+        self.game_switch(ui, t, rect(x, foot, 154., t.button));
+        let info = if self.live.is_err() {
+            "Check firewall"
+        } else if changed {
+            "Pending"
         } else if n > 0 {
-            "Rules installed"
+            "Saved"
         } else {
-            "No changes"
+            ""
+        };
+        let count = if info.is_empty() {
+            format!("{n} selected")
+        } else {
+            format!("{n} selected  /  {info}")
         };
         text(
             ui,
-            rect(x, foot, w - 254., t.button),
-            &format!("{n} selected   /   {info}"),
+            rect(x + 164., foot, w - 410., t.button),
+            &count,
             13.,
             "mono",
             if changed { t.accent } else { t.muted },
@@ -184,21 +236,21 @@ impl App {
             rect(right - 150., foot, 150., t.button),
             "review",
             "shield",
-            "Review rules",
+            if n == 0 && changed {
+                "Remove rules"
+            } else {
+                "Review changes"
+            },
             if changed { "primary" } else { "disabled" },
         ) {
-            if !plan.targets.is_empty() && !model::valid_exe(&plan.exe) {
-                self.choose();
-            } else {
-                self.open(Dialog::Review(plan));
-            }
+            self.review();
         }
         let code = x + w * 0.38;
         let addr = x + w * 0.55;
         for (xx, title) in [
             (x + 12., "LOCATION"),
             (code, "CODE"),
-            (addr, if broad { "TARGET" } else { "IP ADDRESS" }),
+            (addr, "IP / NETWORK"),
             (right - 79., "BLOCK"),
         ] {
             text(ui, rect(xx, y, 119., 28.), title, 13., "mono", t.muted);
@@ -334,6 +386,57 @@ impl App {
         }
     }
 
+    fn game_switch(&mut self, ui: &mut Ui, t: Theme, r: Rect) {
+        let installed = self.installed();
+        let active = installed.is_some_and(|p| p.active);
+        let res = t
+            .hit(ui, r, "game-master")
+            .on_hover_text(if installed.is_some() {
+                "Pause or resume both installed rules. Pending edits stay separate."
+            } else if self.game().selected.is_empty() {
+                "Select servers and apply changes to turn on blocking."
+            } else {
+                "Review selected servers and enable blocking."
+            });
+        if res.hovered() {
+            ui.painter().rect_filled(r, 5, t.hover);
+        }
+        t.toggle(
+            ui,
+            pos2(r.left() + 22., r.center().y),
+            res.id.with(self.game().id),
+            active,
+        );
+        text(
+            ui,
+            r.with_min_x(r.left() + 52.),
+            if active {
+                "Blocking on"
+            } else if installed.is_some() {
+                "Paused"
+            } else {
+                "Blocking off"
+            },
+            14.,
+            "semi",
+            if active { t.accent } else { t.muted },
+        );
+        if res.clicked() {
+            if let Some(plan) = self.switch_plan() {
+                self.start_change(ui.ctx(), plan, true);
+            } else if self.live.is_err() {
+                self.navigate(Page::Rules, self.cfg.current);
+            } else if !self.game().selected.is_empty() {
+                self.review();
+            } else {
+                self.navigate(Page::Servers, self.cfg.current);
+                self.tab = 0;
+                self.query.clear();
+                self.region.clear();
+                self.open(Dialog::Message("Select the servers you want to block, then choose Review changes. Once saved, this switch pauses and resumes both rules.".into()));
+            }
+        }
+    }
     pub(super) fn rules(&mut self, ui: &mut Ui, t: Theme, r: Rect) {
         let y = heading(ui, t, r, "shield", "Firewall rules", r.width() - 120.);
         if t.button(
@@ -352,8 +455,17 @@ impl App {
             .show(&mut child, |ui| self.policy_body(ui, t));
     }
     fn policy_body(&mut self, ui: &mut Ui, t: Theme) {
+        let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), t.button), Sense::hover());
+        self.game_switch(ui, t, row.with_min_x(row.right() - 154.));
+        text(
+            ui,
+            row.with_max_x(row.right() - 164.),
+            &self.game().name,
+            20.,
+            "semi",
+            t.fg,
+        );
         let g = self.game();
-        ui.label(RichText::new(&g.name).font(font(20., "semi")));
         ui.label(
             RichText::new(format!("RouteZero   /   Game {}   /   All profiles", g.id))
                 .font(font(13., "mono"))
@@ -380,17 +492,19 @@ impl App {
                 ui.label(
                     RichText::new(format!(
                         "{}   {}",
-                        if rule.tcp { "TCP" } else { "UDP" },
+                        match (rule.tcp, rule.active) {
+                            (true, true) => "TCP · On",
+                            (true, false) => "TCP · Paused",
+                            (false, true) => "UDP · On",
+                            (false, false) => "UDP · Paused",
+                        },
                         rule.exe
                     ))
                     .font(font(13., "mono"))
                     .color(t.muted),
                 );
                 if rule.targets.is_empty() {
-                    ui.colored_label(
-                        t.error,
-                        "Modified or inactive rule. Review it in Windows Firewall.",
-                    );
+                    ui.colored_label(t.error, "Modified rule. Review it in Windows Firewall.");
                 } else {
                     ui.label(
                         RichText::new(rule.csv().replace(',', ", "))
@@ -537,7 +651,7 @@ impl App {
         ) {
             self.choose();
         }
-        if self.game().id > 2
+        if model::title(self.game().id).is_none()
             && t.button(
                 ui,
                 rect(row.left() + 184., row.top(), 140., t.button),
@@ -574,7 +688,7 @@ impl App {
             }
             ui.label("Reads up to five recent Rocket League logs in Documents. Replaces previous local observations. No uploads.");
         }
-        ui.label("Rocket League locations are inferred from region probes. Overwatch addresses are community observations. Hosts can rotate and relays may serve multiple regions.");
+        ui.label("Rocket League and Fortnite list regional probes. Steam games list Valve relays. Overwatch includes community-reported hosts and relay networks. Addresses can rotate.");
         ui.label("Open a server row to inspect its addresses. Blocking can prevent joining a match and may trigger a leaver penalty. Test outside competitive queues.");
     }
 }

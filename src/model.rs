@@ -39,6 +39,20 @@ impl Server {
     }
 }
 
+pub const GAMES: &[(u64, &str)] = &[
+    (1, "Rocket League"),
+    (2, "Overwatch 2"),
+    (3, "Counter-Strike 2"),
+    (4, "Dota 2"),
+    (5, "Deadlock"),
+    (6, "Team Fortress 2"),
+    (7, "Fortnite"),
+];
+
+pub fn title(id: u64) -> Option<&'static str> {
+    GAMES.iter().find(|(key, _)| *key == id).map(|(_, s)| *s)
+}
+
 pub fn catalog(id: u64) -> Vec<Server> {
     include_str!("../data/servers.txt")
         .lines()
@@ -46,14 +60,16 @@ pub fn catalog(id: u64) -> Vec<Server> {
         .filter_map(|line| {
             let [key, region, code, city, country, hosts, networks]: [&str; 7] =
                 line.split('|').collect::<Vec<_>>().try_into().unwrap();
-            (key.parse::<u64>().unwrap() == id).then(|| Server {
-                region: region.into(),
-                code: code.into(),
-                city: city.into(),
-                country: country.into(),
-                hosts: hosts.into(),
-                networks: networks.into(),
-            })
+            key.split(',')
+                .any(|k| k.parse::<u64>().unwrap() == id)
+                .then(|| Server {
+                    region: region.into(),
+                    code: code.into(),
+                    city: city.into(),
+                    country: country.into(),
+                    hosts: hosts.into(),
+                    networks: networks.into(),
+                })
         })
         .collect()
 }
@@ -170,6 +186,26 @@ pub fn installs(id: u64) -> Vec<String> {
             r"SteamLibrary\steamapps\common\Overwatch\Overwatch.exe",
             r"Program Files (x86)\Steam\steamapps\common\Overwatch\Overwatch.exe",
         ],
+        3 => &[
+            r"SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe",
+            r"Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe",
+        ],
+        4 => &[
+            r"SteamLibrary\steamapps\common\dota 2 beta\game\bin\win64\dota2.exe",
+            r"Program Files (x86)\Steam\steamapps\common\dota 2 beta\game\bin\win64\dota2.exe",
+        ],
+        5 => &[
+            r"SteamLibrary\steamapps\common\Deadlock\game\bin\win64\deadlock.exe",
+            r"Program Files (x86)\Steam\steamapps\common\Deadlock\game\bin\win64\deadlock.exe",
+        ],
+        6 => &[
+            r"SteamLibrary\steamapps\common\Team Fortress 2\tf_win64.exe",
+            r"Program Files (x86)\Steam\steamapps\common\Team Fortress 2\tf_win64.exe",
+        ],
+        7 => &[
+            r"Epic Games\Fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe",
+            r"Program Files\Epic Games\Fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe",
+        ],
         _ => return vec![],
     };
     let mut paths = vec![];
@@ -217,7 +253,7 @@ impl Config {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Self::default(),
             Err(e) => return Err(e.to_string()),
         };
-        for (id, name) in [(1, "Rocket League"), (2, "Overwatch 2")] {
+        for &(id, name) in GAMES {
             if !cfg.games.iter().any(|g| g.id == id) {
                 let found = installs(id);
                 cfg.games.push(Game {
@@ -282,7 +318,15 @@ mod tests {
     }
     #[test]
     fn catalog_integrity() {
-        for (game, count) in [(1, 19), (2, 7)] {
+        for (game, count) in [
+            (1, 19),
+            (2, 11),
+            (3, 46),
+            (4, 37),
+            (5, 34),
+            (6, 34),
+            (7, 16),
+        ] {
             let rows = catalog(game);
             assert_eq!(rows.len(), count);
             let mut codes = BTreeSet::new();
@@ -290,6 +334,10 @@ mod tests {
                 assert!(codes.insert(s.code.clone()));
                 for host in s.hosts.split(',') {
                     assert_eq!(network(host, false).unwrap(), host);
+                    if host.contains('/') {
+                        assert!(s.networks.is_empty());
+                        continue;
+                    }
                     let value = u32::from(host.parse::<std::net::Ipv4Addr>().unwrap());
                     assert!(
                         s.networks.is_empty()

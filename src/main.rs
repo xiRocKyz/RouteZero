@@ -22,7 +22,7 @@ enum Page {
 }
 
 enum Dialog {
-    Choose(Vec<String>),
+    Choose(Vec<String>, bool),
     AddGame(String, String),
     AddServer(Server),
     Details(Server, bool),
@@ -106,7 +106,40 @@ impl App {
         self.focus = true;
     }
     fn choose(&mut self) {
-        self.open(Dialog::Choose(model::installs(self.game().id)));
+        self.open(Dialog::Choose(model::installs(self.game().id), false));
+    }
+    fn proposed(&self) -> Plan {
+        let mut plan = Plan::from_game(self.game());
+        if let Some(previous) = self.installed() {
+            plan.active = previous.active;
+        }
+        plan
+    }
+    fn installed(&self) -> Option<&Plan> {
+        self.live.as_ref().ok().and_then(Snapshot::installed)
+    }
+    fn switch_plan(&self) -> Option<Plan> {
+        let mut p = self.installed()?.clone();
+        p.active = !p.active;
+        Some(p)
+    }
+    fn review(&mut self) {
+        let plan = self.proposed();
+        if !plan.targets.is_empty() && !model::valid_exe(&plan.exe) {
+            self.open(Dialog::Choose(model::installs(plan.id), true));
+        } else {
+            self.open(Dialog::Review(plan));
+        }
+    }
+    fn start_change(&mut self, ctx: &Context, plan: Plan, toggle: bool) {
+        let (tx, rx) = mpsc::channel();
+        self.pending = Some((plan.clone(), rx));
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(firewall::elevate(&plan, toggle));
+            ctx.request_repaint();
+        });
+        self.open(Dialog::Working);
     }
     fn title(&mut self, ui: &mut Ui, t: Theme, w: f32, h: f32) {
         let mid = h / 2.;
@@ -256,7 +289,9 @@ impl App {
             self.dirty = true;
         }
         let height = t.size(38., 33.);
-        let art = full && r.height() > 548.;
+        let art = full
+            && (self.page != Page::Servers
+                || r.height() > 548. + 40. * self.cfg.games.len().saturating_sub(2) as f32);
         if art {
             ridge(ui, rect(0., r.bottom() - 148., w - 1., 148.), t);
         }
@@ -283,6 +318,11 @@ impl App {
                     let k = match game.id {
                         1 => "car",
                         2 => "target",
+                        3 => "focus",
+                        4 => "swords",
+                        5 => "keyhole",
+                        6 => "team",
+                        7 => "fort",
                         _ => "pad",
                     };
                     icon(
@@ -414,7 +454,7 @@ impl App {
         let (label, color) = match &self.live {
             Err(_) => ("Firewall unavailable", t.error),
             Ok(s) if !s.enabled => ("Firewall profile disabled", t.error),
-            Ok(s) if s.count() == 1 => ("Incomplete rule pair", t.error),
+            Ok(s) if s.count() > 0 && s.installed().is_none() => ("Check firewall rules", t.error),
             Ok(_) => ("Windows Firewall enabled", t.accent),
         };
         ui.painter()
@@ -429,7 +469,11 @@ impl App {
             r.with_min_x(r.right() - 273.),
             &format!(
                 "{count} rules   /   {}   /   v{}",
-                if self.game().tcp { "TCP" } else { "UDP" },
+                if self.installed().map_or(self.game().tcp, |p| p.tcp) {
+                    "TCP"
+                } else {
+                    "UDP"
+                },
                 env!("CARGO_PKG_VERSION")
             ),
             13.,
@@ -484,7 +528,7 @@ impl eframe::App for App {
                         self.edit().selected.clear();
                     }
                     self.dialog = None;
-                    self.navigate(Page::Rules, self.cfg.current);
+                    ctx.request_repaint();
                 }
             }
         }
